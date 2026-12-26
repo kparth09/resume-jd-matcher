@@ -103,7 +103,6 @@ def top_missing_jd_terms(resume_text: str, jd_text: str, top_n: int = 12) -> Lis
 
 
 def build_report_markdown(
-    overall: float,
     similarity: float,
     skill_cov: float,
     matched: List[str],
@@ -111,9 +110,9 @@ def build_report_markdown(
     missing_terms: List[Tuple[str, float]],
 ) -> str:
     return (
-        "# Resume vs. Job Description Match Report\n\n"
-        f"- **Overall ATS Match Score:** {overall:.1f}%\n"
-        f"- **TF-IDF Text Similarity:** {similarity:.1f}%\n"
+        "# Resume-to-Job Tailoring Report\n\n"
+        "> Note: Resume-to-Job Similarity measures TF-IDF text overlap, not how an employer's screening system will rank a resume.\n\n"
+        f"- **Resume-to-Job Similarity (TF-IDF):** {similarity:.1f}%\n"
         f"- **Technical Skill Coverage:** {skill_cov:.1f}%\n\n"
         f"## Matched Skills ({len(matched)})\n"
         + (", ".join(matched) if matched else "None detected")
@@ -139,7 +138,7 @@ def render_skill_pills(items: List[str], bg: str, color: str):
 
 
 st.title("📄 Resume vs. Job Description Matcher")
-st.caption("Day 12 · Upload any PDF resume and compare it against a Job Description — 100% local NLP, no API key needed.")
+st.caption("Day 12 · A tailoring helper measuring resume-to-job text similarity and technical skill coverage (not an employer screening predictor).")
 
 use_sample = st.checkbox("Try with sample Data Science Intern resume & JD", value=True)
 
@@ -173,32 +172,38 @@ if st.button("Analyze Match", type="primary", use_container_width=True):
 
     matched = sorted(resume_skills & jd_skills)
     missing = sorted(jd_skills - resume_skills)
-    skill_cov = (len(matched) / len(jd_skills) * 100) if jd_skills else sim_pct
-    overall = 0.5 * sim_pct + 0.5 * skill_cov if jd_skills else sim_pct
+    skill_cov = (len(matched) / len(jd_skills) * 100) if jd_skills else None
     missing_terms = top_missing_jd_terms(resume_text, jd_text)
 
     st.divider()
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Overall ATS Match", f"{overall:.1f}%")
-    m2.metric("Technical Skill Coverage", f"{skill_cov:.1f}%", f"{len(matched)}/{len(jd_skills)} skills")
-    m3.metric("TF-IDF Text Similarity", f"{sim_pct:.1f}%")
+    m1, m2 = st.columns(2)
+    m1.metric("Resume-to-Job Similarity (TF-IDF)", f"{sim_pct:.1f}%")
+    if skill_cov is not None:
+        m2.metric("Technical Skill Coverage", f"{skill_cov:.1f}%", f"{len(matched)}/{len(jd_skills)} skills")
+    else:
+        m2.metric("Technical Skill Coverage", "N/A", "No tracked skills in JD")
+
+    st.info(
+        "**Tailoring guide only:** TF-IDF similarity measures text overlap with the job description, "
+        "not how an employer's screening system will rank your resume."
+    )
 
     g_col, s_col = st.columns((1, 1.4))
     with g_col:
-        bar_color = "#16a34a" if overall >= 75 else "#d97706" if overall >= 50 else "#dc2626"
+        bar_color = "#16a34a" if sim_pct >= 60 else "#d97706" if sim_pct >= 35 else "#dc2626"
         fig = go.Figure(
             go.Indicator(
                 mode="gauge+number",
-                value=round(overall, 1),
+                value=round(sim_pct, 1),
                 number={"suffix": "%"},
-                title={"text": "Match Score"},
+                title={"text": "Resume-to-Job Similarity"},
                 gauge={
                     "axis": {"range": [0, 100]},
                     "bar": {"color": bar_color},
                     "steps": [
-                        {"range": [0, 50], "color": "#fee2e2"},
-                        {"range": [50, 75], "color": "#fef3c7"},
-                        {"range": [75, 100], "color": "#dcfce7"},
+                        {"range": [0, 35], "color": "#fee2e2"},
+                        {"range": [35, 60], "color": "#fef3c7"},
+                        {"range": [60, 100], "color": "#dcfce7"},
                     ],
                 },
             )
@@ -219,10 +224,10 @@ if st.button("Analyze Match", type="primary", use_container_width=True):
         )
         st.dataframe(kw_df, use_container_width=True, hide_index=True)
 
-    report_md = build_report_markdown(overall, sim_pct, skill_cov, matched, missing, missing_terms)
+    report_md = build_report_markdown(sim_pct, skill_cov if skill_cov is not None else 0.0, matched, missing, missing_terms)
     st.download_button(
-        "Download Audit Report (.md)",
+        "Download Tailoring Report (.md)",
         data=report_md.encode("utf-8"),
-        file_name="resume_match_report.md",
+        file_name="resume_tailoring_report.md",
         mime="text/markdown",
     )

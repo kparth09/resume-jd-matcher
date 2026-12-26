@@ -4,10 +4,11 @@
 
 ## Features
 - **PDF Resume Parser:** Upload any `.pdf` resume (`pypdf`) or paste text directly.
-- **Dual Scoring Engine:** Combines **TF-IDF Cosine Similarity** (unigrams + bigrams) with exact **Technical Skill Coverage** (65+ Data Science, ML, SQL, Web & Cloud skills).
-- **Visual Match Gauge:** Interactive Plotly score gauge with color-coded thresholds.
+- **Two Separate Metrics:** Displays **Resume-to-Job Similarity** (TF-IDF cosine similarity for text overlap) separately from **Technical Skill Coverage** (exact matches across 65+ Data Science, ML, SQL, Web & Cloud skills).
+- **Honest Framing:** Designed as a resume-tailoring helper, **not** a prediction of how an employer's screening system will rank your resume.
+- **Visual Similarity Gauge:** Interactive Plotly gauge for resume-to-job similarity.
 - **Matched vs. Missing Skills:** Highlights exact matched skills, missing JD skills, and top missing keywords to tailor your resume.
-- **Exportable Report:** Download a clean Markdown audit report in one click.
+- **Exportable Report:** Download a clean Markdown tailoring report in one click.
 
 ## Run Locally
 ```bash
